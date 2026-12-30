@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chaos Engine 2 player</title>
+<meta name="claude:search" content="A touch-screen player for the Amiga game The Chaos Engine 2, for Safari on iPhone and iPad. A person picks their own WHDLoad file, chooses Classic, HD or Enhanced graphics and plays full screen with a thumb stick and fire, special and swap buttons, a controller or a keyboard. Teal engine-room poster with brass gears around a glowing eye. Also known as: Bitmap Brothers run and gun shooter, steampunk split-screen game. No game is included.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#062b30">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chaos Engine 2"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Federant&display=swap">
+<style>
+:root{color-scheme:dark;--night:#062b30;--plate:#0d454d;--steel:#a9cdcd;--bone:#f6f0df;--hot:#e8962a;--line:#17606a;--violet:#c3a2ea}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--night);overscroll-behavior:none}
+body{color:var(--bone);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;color:inherit;border:0;border-radius:10px;min-height:48px;padding:11px 18px;cursor:pointer;touch-action:manipulation;background:var(--plate)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+button:disabled{opacity:.6;cursor:default}
+.main{background:var(--hot);color:#2a1202}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+a{color:#ffc36b}
+
+#setup{min-height:100%;display:grid;grid-template-rows:minmax(220px,40vh) auto}
+#poster{position:relative;overflow:hidden;background:#03191d}
+#poster svg{position:absolute;inset:0;width:100%;height:100%}
+#poster h1{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:14px;margin:0;font:400 clamp(34px,9.6vw,54px)/1 Federant,"Alegreya Sans",serif;text-shadow:0 2px 0 #03191d}
+#files{padding:20px max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));max-width:640px;width:100%}
+#files p{margin:0 0 14px}
+#play{width:100%;font-size:19px;min-height:58px}
+#problem{background:#6b2a1a;border-radius:6px;padding:12px 14px}
+#gameState{color:var(--steel);text-align:center;min-height:1.5em;margin-top:10px!important;overflow-wrap:anywhere}
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
+.looks button{padding:8px 4px}
+.looks [aria-pressed=true]{background:var(--bone);color:#062b30}
+.lookNote{color:var(--steel);font-size:14px;min-height:2.9em}
+details{border-top:1px solid var(--line);font-size:15px}summary{color:var(--steel);padding:12px 0;cursor:pointer}
+details p{color:var(--steel)}
+
+#least{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+#game{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gamebox{position:absolute;left:0;top:0;width:360px;height:288px;opacity:0;pointer-events:none;overflow:hidden}
+#gamebox .ejs_virtualGamepad_parent,#gamebox .ejs_menu_bar,#gamebox .ejs_virtualGamepad_open,#gamebox .ejs_context_menu{display:none!important}
+#gamebox .ejs_canvas{width:360px!important;height:288px!important}
+#frame{position:absolute;overflow:hidden;background:#000}#screen{position:absolute;left:0;display:block}
+.zone{position:absolute;top:0;bottom:0;touch-action:none}#stick{left:0;width:50%}#fire{right:0;width:50%}@media(orientation:portrait){.zone{top:var(--under,45%)}#a{top:46%!important}#b{top:calc(46% - 96px)!important}#c{top:calc(46% - 80px)!important}}
+#ring{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:2px solid #fff4;border-radius:50%;pointer-events:none}
+#ring::after{content:"";position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#fff5;transform:translate(var(--x,0),var(--y,0))}
+#steer{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:14px;color:var(--steel);pointer-events:none;padding:0 20px;text-shadow:0 1px 3px #000}
+#a{position:absolute;width:112px;height:112px;border-radius:50%;padding:0;font-size:22px;background:#e8962acc;color:#2a1202;display:grid;place-items:center;font-weight:700;pointer-events:none;right:calc(50% - 56px);top:62%}
+.extra{position:absolute;border-radius:50%;padding:0;min-height:0;display:grid;place-items:center;font-size:16px;line-height:1.05;touch-action:none;z-index:2;opacity:.85}
+#b{width:78px;height:78px;background:#8363b4;right:calc(50% - 92px);top:calc(62% - 92px)}#c{width:62px;height:62px;background:#0f6b75;right:calc(50% + 14px);top:calc(62% - 76px)}
+.extra.on{transform:scale(.93);opacity:1}#game:not(.level) .extra{display:none}
+#a.on{background:#ffd79a;transform:scale(.95)}
+#bar{position:absolute;display:flex;gap:8px;z-index:3;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+#bar button{min-height:44px;padding:6px 14px;font-size:14px;background:#0d454dcc}
+@media(orientation:landscape){
+ #a{width:92px;height:92px;font-size:19px;top:auto;bottom:max(20px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));opacity:.72}
+ #b{width:68px;height:68px;top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 104px);right:max(14px,env(safe-area-inset-right))}#c{width:56px;height:56px;top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 88px);right:calc(max(14px,env(safe-area-inset-right)) + 76px)}
+ #bar{bottom:auto;top:8px;right:max(8px,env(safe-area-inset-right));flex-direction:column}
+ #bar button{opacity:.8;min-width:84px;padding:6px 8px}
+ #steer{right:auto;left:env(safe-area-inset-left);width:130px;padding:0 8px;bottom:12%}
+ #setup{grid-template:auto / 1fr 1.15fr}#poster{position:sticky;top:0;height:100vh;height:100svh}#poster h1{font-size:clamp(26px,4.6vw,48px)}#files{align-self:center}}
+#game.keys .extra,#game.keys #a,#game.keys #ring,#game.keys #steer{display:none}
+#wait{position:absolute;inset:0;background:#000;z-index:4;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+#wait i{display:block;width:180px;height:6px;border-radius:3px;background:var(--plate);overflow:hidden}#wait i::after{content:"";display:block;height:100%;width:calc(var(--done,0)*100%);background:var(--hot)}
+
+#menu{position:fixed;inset:0;background:#031c20ec;z-index:5;overflow:auto;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#menu>div{width:min(360px,100%);display:grid;gap:9px;grid-template-columns:1fr 1fr}
+#menu h2{margin:0;font-size:28px;line-height:1.1;grid-column:1/-1}
+#menu .wide,#menu .looks,#menu .lookNote{grid-column:1/-1;margin:0}
+#menu button{padding:8px;min-height:46px;font-size:15px;line-height:1.2}
+#note{grid-column:1/-1;margin:0;min-height:1.5em;color:var(--steel);font-size:14px;text-align:center}
+@media(orientation:landscape){#menu>div{width:min(720px,100%);grid-template-columns:repeat(4,1fr)}#menu h2{grid-column:1/3;align-self:center}#menu #resume{grid-column:3/-1}#menu .lookNote{min-height:0}#menu button{min-height:44px}}
+</style>
+</head>
+<body>
+<main id="setup">
+  <div id="poster">
+    <svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="r" cx=".5" cy=".43" r=".75"><stop stop-color="#12818a"/><stop offset=".5" stop-color="#07474f"/><stop offset="1" stop-color="#03191d"/></radialGradient>
+        <linearGradient id="brass" x2="1" y2="1"><stop stop-color="#ffd27a"/><stop offset=".35" stop-color="#d98a22"/><stop offset="1" stop-color="#6b3508"/></linearGradient>
+        <linearGradient id="v" x2="0" y2="1"><stop stop-color="#c3a2ea"/><stop offset=".5" stop-color="#8363b4"/><stop offset="1" stop-color="#3a2a5c"/></linearGradient>
+        <radialGradient id="e" cx=".42" cy=".36" r=".7"><stop stop-color="#f4ffff"/><stop offset=".25" stop-color="#7cf0ff"/><stop offset=".6" stop-color="#1590b4"/><stop offset="1" stop-color="#062b45"/></radialGradient>
+        <radialGradient id="g"><stop stop-color="#7cf0ff" stop-opacity=".7"/><stop offset="1" stop-color="#7cf0ff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="400" height="320" fill="url(#r)"/>
+      <g fill="#03191d" opacity=".75"><path d="M0 0h46v320H0zM354 0h46v320h-46z"/><path d="M58 0h16v320H58zM326 0h16v320h-16z"/></g>
+      <g fill="none" stroke="url(#v)" stroke-width="13"><path d="M23 -5V96q0 30 30 30h64M377 -5V96q0 30-30 30h-64M23 330V214q0-30 30-30h70M377 330V214q0-30-30-30h-70"/></g>
+      <g fill="#d9c3f5"><path d="M10 58h26v9H10zM364 58h26v9h-26zM10 252h26v9H10zM364 252h26v9h-26zM84 115h9v22h-9zM307 115h9v22h-9z"/></g>
+      <path fill="#1d6a56" d="M136.0 65.1L145.0 67.3L144.2 75.3L134.9 75.7L132.0 84.2L139.2 90.1L135.0 97.0L126.5 93.3L120.2 99.8L124.1 108.2L117.3 112.6L111.2 105.6L102.7 108.7L102.6 117.9L94.5 118.9L92.1 110.0L83.1 109.1L79.0 117.4L71.3 114.8L73.0 105.7L65.3 101.0L58.0 106.6L52.2 101.0L57.7 93.5L52.8 85.9L43.7 87.9L41.0 80.3L49.1 75.9L48.0 66.9L39.0 64.7L39.8 56.7L49.1 56.3L52.0 47.8L44.8 41.9L49.0 35.0L57.5 38.7L63.8 32.2L59.9 23.8L66.7 19.4L72.8 26.4L81.3 23.3L81.4 14.1L89.5 13.1L91.9 22.0L100.9 22.9L105.0 14.6L112.7 17.2L111.0 26.3L118.7 31.0L126.0 25.4L131.8 31.0L126.3 38.5L131.2 46.1L140.3 44.1L143.0 51.7L134.9 56.1z"/><circle cx="92" cy="66" r="35.2" fill="#062b30"/><path stroke="#1d6a56" stroke-width="7.5" d="M92 66L128.8 69.7"/><path stroke="#1d6a56" stroke-width="7.5" d="M92 66L99.9 102.1"/><path stroke="#1d6a56" stroke-width="7.5" d="M92 66L60.1 84.6"/><path stroke="#1d6a56" stroke-width="7.5" d="M92 66L64.4 41.4"/><path stroke="#1d6a56" stroke-width="7.5" d="M92 66L106.9 32.2"/><circle cx="92" cy="66" r="13.2" fill="#1d6a56"/><circle cx="92" cy="66" r="7.0" fill="#0b3a30"/><path fill="#1d6a56" d="M369.8 236.9L379.5 240.2L377.8 248.3L367.6 247.7L364.0 256.3L371.6 263.1L367.0 270.0L357.8 265.4L351.2 272.1L355.6 281.3L348.7 285.8L342.0 278.1L333.3 281.7L333.9 291.9L325.8 293.5L322.5 283.8L313.1 283.8L309.8 293.5L301.7 291.8L302.3 281.6L293.7 278.0L286.9 285.6L280.0 281.0L284.6 271.8L277.9 265.2L268.7 269.6L264.2 262.7L271.9 256.0L268.3 247.3L258.1 247.9L256.5 239.8L266.2 236.5L266.2 227.1L256.5 223.8L258.2 215.7L268.4 216.3L272.0 207.7L264.4 200.9L269.0 194.0L278.2 198.6L284.8 191.9L280.4 182.7L287.3 178.2L294.0 185.9L302.7 182.3L302.1 172.1L310.2 170.5L313.5 180.2L322.9 180.2L326.2 170.5L334.3 172.2L333.7 182.4L342.3 186.0L349.1 178.4L356.0 183.0L351.4 192.2L358.1 198.8L367.3 194.4L371.8 201.3L364.1 208.0L367.7 216.7L377.9 216.1L379.5 224.2L369.8 227.5z"/><circle cx="318" cy="232" r="41.6" fill="#062b30"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L360.8 240.7"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L331.9 273.4"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L289.1 264.7"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L275.2 223.3"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L304.1 190.6"/><path stroke="#1d6a56" stroke-width="8.8" d="M318 232L346.9 199.3"/><circle cx="318" cy="232" r="15.6" fill="#1d6a56"/><circle cx="318" cy="232" r="8.3" fill="#0b3a30"/>
+      <path fill="url(#brass)" d="M339.9 62.0L347.7 64.7L346.3 72.0L338.0 71.4L334.4 78.7L339.8 84.9L334.9 90.5L328.1 85.9L321.2 90.4L322.8 98.5L315.8 100.8L312.2 93.4L304.0 93.9L301.3 101.7L294.0 100.3L294.6 92.0L287.3 88.4L281.1 93.8L275.5 88.9L280.1 82.1L275.6 75.2L267.5 76.8L265.2 69.8L272.6 66.2L272.1 58.0L264.3 55.3L265.7 48.0L274.0 48.6L277.6 41.3L272.2 35.1L277.1 29.5L283.9 34.1L290.8 29.6L289.2 21.5L296.2 19.2L299.8 26.6L308.0 26.1L310.7 18.3L318.0 19.7L317.4 28.0L324.7 31.6L330.9 26.2L336.5 31.1L331.9 37.9L336.4 44.8L344.5 43.2L346.8 50.2L339.4 53.8z"/><circle cx="306" cy="60" r="27.2" fill="#062b30"/><path stroke="url(#brass)" stroke-width="5.8" d="M306 60L334.0 65.7"/><path stroke="url(#brass)" stroke-width="5.8" d="M306 60L300.3 88.0"/><path stroke="url(#brass)" stroke-width="5.8" d="M306 60L278.0 54.3"/><path stroke="url(#brass)" stroke-width="5.8" d="M306 60L311.7 32.0"/><circle cx="306" cy="60" r="10.2" fill="url(#brass)"/><circle cx="306" cy="60" r="5.4" fill="#3a1c04"/><path fill="url(#brass)" d="M115.8 222.7L124.0 224.3L123.6 232.1L115.3 232.8L112.7 241.1L118.9 246.5L114.7 253.1L107.2 249.6L100.8 255.4L103.5 263.2L96.5 266.8L91.7 260.0L83.3 261.8L81.7 270.0L73.9 269.6L73.2 261.3L64.9 258.7L59.5 264.9L52.9 260.7L56.4 253.2L50.6 246.8L42.8 249.5L39.2 242.5L46.0 237.7L44.2 229.3L36.0 227.7L36.4 219.9L44.7 219.2L47.3 210.9L41.1 205.5L45.3 198.9L52.8 202.4L59.2 196.6L56.5 188.8L63.5 185.2L68.3 192.0L76.7 190.2L78.3 182.0L86.1 182.4L86.8 190.7L95.1 193.3L100.5 187.1L107.1 191.3L103.6 198.8L109.4 205.2L117.2 202.5L120.8 209.5L114.0 214.3z"/><circle cx="80" cy="226" r="28.8" fill="#062b30"/><path stroke="url(#brass)" stroke-width="6.1" d="M80 226L110.2 227.5"/><path stroke="url(#brass)" stroke-width="6.1" d="M80 226L87.9 255.2"/><path stroke="url(#brass)" stroke-width="6.1" d="M80 226L54.7 242.5"/><path stroke="url(#brass)" stroke-width="6.1" d="M80 226L56.5 207.0"/><path stroke="url(#brass)" stroke-width="6.1" d="M80 226L90.8 197.7"/><circle cx="80" cy="226" r="10.8" fill="url(#brass)"/><circle cx="80" cy="226" r="5.8" fill="#3a1c04"/>
+      <path fill="url(#brass)" d="M295.7 130.6L308.9 132.7L308.9 143.3L295.7 145.4L293.9 157.9L306.0 163.6L303.0 173.7L289.8 172.1L284.5 183.5L294.4 192.4L288.7 201.3L276.5 196.0L268.3 205.5L275.3 216.8L267.3 223.7L257.1 215.2L246.5 222.0L250.0 234.8L240.4 239.2L233.0 228.1L220.9 231.7L220.7 245.0L210.3 246.5L206.3 233.8L193.7 233.8L189.7 246.5L179.3 245.0L179.1 231.7L167.0 228.1L159.6 239.2L150.0 234.8L153.5 222.0L142.9 215.2L132.7 223.7L124.7 216.8L131.7 205.5L123.5 196.0L111.3 201.3L105.6 192.4L115.5 183.5L110.2 172.1L97.0 173.7L94.0 163.6L106.1 157.9L104.3 145.4L91.1 143.3L91.1 132.7L104.3 130.6L106.1 118.1L94.0 112.4L97.0 102.3L110.2 103.9L115.5 92.5L105.6 83.6L111.3 74.7L123.5 80.0L131.7 70.5L124.7 59.2L132.7 52.3L142.9 60.8L153.5 54.0L150.0 41.2L159.6 36.8L167.0 47.9L179.1 44.3L179.3 31.0L189.7 29.5L193.7 42.2L206.3 42.2L210.3 29.5L220.7 31.0L220.9 44.3L233.0 47.9L240.4 36.8L250.0 41.2L246.5 54.0L257.1 60.8L267.3 52.3L275.3 59.2L268.3 70.5L276.5 80.0L288.7 74.7L294.4 83.6L284.5 92.5L289.8 103.9L303.0 102.3L306.0 112.4L293.9 118.1z"/><circle cx="200" cy="138" r="76.8" fill="#4a2606"/><circle cx="200" cy="138" r="28.8" fill="url(#brass)"/><circle cx="200" cy="138" r="15.4" fill="#3a1c04"/>
+      <circle cx="200" cy="138" r="84" fill="url(#brass)"/><circle cx="200" cy="138" r="70" fill="#2a1403"/><circle cx="200" cy="138" r="66" fill="#0a2f36"/>
+      <g fill="#ffe2a3"><circle cx="292.0" cy="138.0" r="2.6"/><circle cx="287.5" cy="166.4" r="2.6"/><circle cx="274.4" cy="192.1" r="2.6"/><circle cx="254.1" cy="212.4" r="2.6"/><circle cx="228.4" cy="225.5" r="2.6"/><circle cx="200.0" cy="230.0" r="2.6"/><circle cx="171.6" cy="225.5" r="2.6"/><circle cx="145.9" cy="212.4" r="2.6"/><circle cx="125.6" cy="192.1" r="2.6"/><circle cx="112.5" cy="166.4" r="2.6"/><circle cx="108.0" cy="138.0" r="2.6"/><circle cx="112.5" cy="109.6" r="2.6"/><circle cx="125.6" cy="83.9" r="2.6"/><circle cx="145.9" cy="63.6" r="2.6"/><circle cx="171.6" cy="50.5" r="2.6"/><circle cx="200.0" cy="46.0" r="2.6"/><circle cx="228.4" cy="50.5" r="2.6"/><circle cx="254.1" cy="63.6" r="2.6"/><circle cx="274.4" cy="83.9" r="2.6"/><circle cx="287.5" cy="109.6" r="2.6"/></g>
+      <circle cx="200" cy="138" r="140" fill="url(#g)" opacity=".55"/>
+      <path fill="#f3efe2" d="M140 138q60-62 120 0-60 62-120 0z"/><circle cx="200" cy="138" r="30" fill="url(#e)"/><path fill="#02151a" d="M200 114q10 24 0 48-10-24 0-48z"/><circle cx="190" cy="126" r="6" fill="#fff"/>
+      <path fill="none" stroke="#6b3508" stroke-width="5" d="M138 138q62-66 124 0-62 66-124 0z"/>
+      <path fill="#03191d" opacity=".85" d="M0 262q200-34 400 0v58H0z"/>
+    </svg>
+    <h1>The Chaos Engine 2</h1>
+  </div>
+  <section id="files">
+    <p id="hint">Pick your Chaos Engine 2 file once: the WHDLoad .lha, AGA version. This page remembers it and opens on Start.</p>
+    <p id="problem" role="alert" hidden></p>
+    <div class="looks" role="group" aria-label="Graphics"><button data-look="classic">Classic</button><button data-look="hd">HD</button><button data-look="enhanced">Enhanced</button></div>
+    <p class="lookNote"></p>
+    <button id="play" class="main">Choose game file</button>
+    <input type="file" id="gameFile" tabindex="-1" aria-hidden="true">
+    <p id="gameState" role="status"></p>
+    <details id="home"><summary>Play with the whole screen</summary><p>In Safari tap Share, then Add to Home Screen, and open it from there: no address bar, and the game fills the phone. Turn the phone sideways for the biggest picture. Choose your file once more there, as the Home Screen keeps its own copy.</p></details>
+    <details><summary>Controls and files</summary>
+      <p>Slide your left thumb anywhere on the left half to walk and aim. Hold the right half to fire. Special uses the item you carry, and Swap picks the next one. Controllers work, and a second one is player 2. On a keyboard: arrows, Z or Space to fire, X for Special, C to swap, Escape to pause.</p>
+      <p>Lives are infinite unless you turn that off under Pause, where you can also turn on Invincible and unlimited ammo.</p>
+      <p><button id="change">Change game file</button></p></details>
+    <details><summary>Open source software</summary><p>Runs on <a href="https://github.com/EmulatorJS/EmulatorJS">EmulatorJS</a> 4.2.3 (GPL-3.0) and the <a href="https://github.com/EmulatorJS/libretro-uae">PUAE core</a> (GPL-2.0) with its built-in AROS ROM. The HD picture comes from <a href="https://github.com/asifsatt/xenon2-ios-web">the Xenon 2 web player</a> (GPL-3.0). No game is included, and yours stays on this device. The Chaos Engine 2 belongs to its owners; this page is not connected with them.</p></details>
+  </section>
+</main>
+
+<div id="least"></div>
+<div id="game" hidden>
+  <div id="gamebox"></div>
+  <div id="frame"><canvas id="screen" width="320" height="265" aria-label="The game"></canvas></div>
+  <div id="stick" class="zone"><div id="ring" hidden></div><span id="steer">Slide your thumb on this side to walk</span></div>
+  <div id="fire" class="zone"><div id="a">Fire</div><button id="b" class="extra" tabindex="-1">Special</button><button id="c" class="extra" tabindex="-1">Swap</button></div>
+  <div id="bar"><button id="look" aria-label="Graphics: change">HD</button><button id="pause">Pause</button></div>
+  <div id="wait" role="status"><span id="waitText">Loading the Amiga</span><i id="done"></i></div>
+</div>
+
+<div id="menu" hidden><div>
+  <h2>Paused</h2>
+  <button id="resume" class="main wide">Resume</button>
+  <div class="looks" role="group" aria-label="Graphics"><button data-look="classic">Classic</button><button data-look="hd">HD</button><button data-look="enhanced">Enhanced</button></div>
+  <p class="lookNote"></p>
+  <button id="lives"></button>
+  <button id="shield"></button>
+  <button id="ammo"></button>
+  <button id="auto"></button>
+  <button id="view"></button>
+  <button id="motion"></button>
+  <button id="fill"></button>
+  <button id="sound"></button>
+  <button id="save">Save my place</button>
+  <button id="load">Go to saved place</button>
+  <button id="restart">Main menu</button>
+  <p id="note" role="status"></p>
+</div></div>
+
+<script src="files.js"></script>
+<script src="screen.js"></script>
+<script src="motion.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
